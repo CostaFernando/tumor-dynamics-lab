@@ -298,6 +298,19 @@ export interface components {
              * @default 0.2.0
              */
             software_version: string;
+            /**
+             * Protocol Version
+             * @default legacy-unverified
+             */
+            protocol_version: string;
+            /** Runtime Versions */
+            runtime_versions?: {
+                [key: string]: string;
+            };
+            /** Method Settings */
+            method_settings?: {
+                [key: string]: number | boolean;
+            };
             /** Traces */
             traces: components["schemas"]["StrategyTrace"][];
             /** Final Results */

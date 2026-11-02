@@ -87,6 +87,9 @@ class CampaignRecord(Model):
     created_at: str
     method_version: str = "identity-random-forest-v1"
     software_version: str = "0.2.0"
+    protocol_version: str = "legacy-unverified"
+    runtime_versions: dict[str, str] = Field(default_factory=dict)
+    method_settings: dict[str, int | bool] = Field(default_factory=dict)
     traces: list[StrategyTrace]
     final_results: list[FinalEvaluation] | None = None
     paired_auc_differences: list[float] | None = None

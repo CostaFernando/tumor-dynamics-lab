@@ -2,22 +2,7 @@
 
 The application is being redirected from lineage forecasting to functional-response prediction and retrospective drug-combination screening. The authoritative implementation specification is [issue #12](https://github.com/CostaFernando/tumor-dynamics-lab/issues/12). The existing release and its evidence remain historical software verification, not validation of this new workflow.
 
-## Accepted decisions
-
-- Combination screening replaces the main lineage workflow; historical work remains in Git.
-- Start with a real, breast-priority NCI-ALMANAC subset chosen by coverage and quality. The thesis cancer scope remains open.
-- Keep Next.js/TypeScript, FastAPI/Python, pnpm/uv/Turborepo, generated API types, SQLite/local snapshots and a separate worker.
-- Acquire complete measured dose matrices; preserve drug order symmetry, source experiment and replicate provenance.
-- Predict original-scale PercentGrowth, with a configurable exploratory efficacy threshold of 50. Growth response, benefit over individual drugs and interaction are separate outcomes.
-- Keep drug-pair groups disjoint across initial training, acquisition, development validation and final evaluation, including all doses and cell lines.
-- Rank matrices by their minimum predicted growth across predeclared eligible doses. An effective matrix has at least one eligible observed dose meeting the threshold.
-- Count unique reported response measurements and matrices. Shared measurements count once; unknown physical well costs are not reconstructed.
-- Compare uncertainty-based acquisition against random acquisition with a shared CPU identity/dose/cell-line ensemble, identical starting data and paired seeds.
-- Report Recall@10 recovery curves and their area over a common budget range, precision, prediction error and uncertainty diagnostics. No-effective panels have undefined recall.
-- Support automatic and one-round execution, saved history and reproducible exports. Final evaluation follows an explicit protocol lock.
-- Default to approximately 20/40/20/20 percent pair-grouped roles, one matrix per round, ten rounds and five seeds, adjustable before execution according to coverage and resources.
-
-The enduring trade-offs are recorded in ADRs 0005–0007 and canonical terms in the root glossary. Detailed acceptance criteria and changing implementation status belong in the issue.
+The accepted scope is tracked in [issue #12](https://github.com/CostaFernando/tumor-dynamics-lab/issues/12). Enduring trade-offs are recorded in ADRs 0005–0007 and canonical terms in the root glossary. This guide documents source preparation, execution and interpretation.
 
 ## Source
 
@@ -81,7 +66,7 @@ uv run tdl campaign-action CAMPAIGN_ID finalize
 uv run tdl campaign-action CAMPAIGN_ID export --output /path/to/evidence.zip
 ```
 
-Finalization is allowed only after completion, once per attempt. It replays saved acquisitions against the reserved final set with the protocol fixed. Exploration uses development-validation scores; final labels never return to training or acquisition. The evidence ZIP includes protocol, partitions, seeds, selected measurements, predictions, metrics, source identity and runtime versions. It excludes the complete hidden source oracle. Reproduction therefore requires obtaining the original source separately.
+All seeds share one final pair holdout; seed variation applies only within the remaining development data. This prevents one seed’s training or acquisition evidence from exposing another seed’s final outcomes. Finalization is allowed only after completion, once per attempt. It replays saved acquisitions against the reserved final set with the protocol fixed. Exploration uses development-validation scores; final labels never return to training or acquisition. The evidence ZIP includes protocol, partitions, seeds, selected measurements, predictions, metrics, source identity and runtime versions captured with the attempt. Runtime or method-setting changes prevent execution/finalization; create a new attempt in the new environment. Archive entries use fixed timestamps so repeated exports of unchanged records are byte-identical. It excludes the complete hidden source oracle. Reproduction therefore requires obtaining the original source separately.
 
 ## Interpretation of metrics
 
@@ -89,4 +74,12 @@ Recall@K divides effective matrices found in the first K positions by all effect
 
 Response error is measured in original PercentGrowth units. Mean ensemble spread and empirical coverage of plus/minus 1.96 ensemble standard deviations are descriptive diagnostics; they are not calibrated predictive intervals. Matched single-agent benefit compares observed combination response at the displayed dose with the better matched monotherapy response. It is neither a predicted benefit nor a synergy score.
 
-The per-seed paired final areas and their differences describe this panel and protocol. Keep exploratory, synthetic and final results distinct. Inspect errors and unrepresented identities before interpreting an apparent gain.
+The per-seed paired final areas and their differences describe training/acquisition variation conditional on one shared final panel; the seeds are not independent test panels. Keep exploratory, synthetic and final results distinct. Inspect errors and unrepresented identities before interpreting an apparent gain.
+
+## Local verification on 2026-11-02
+
+The corrected shared-final-holdout protocol was executed on the 66-pair, two-cell panel above using the default five seeds, ten acquisition rounds, threshold 50 and K=10. Its snapshot identity was `c1d56fbf08b10e30b3c6f296a58728e78734382d3f6bdf35ce47a8de2f86d016`; campaign `c4564e3bb0f640769ab2b2ee241edcb2` and its evidence ZIP remain in ignored local storage. Each final trace ended at 396 reported measurements. Final rankings contained no drug or cell identities absent from their training data.
+
+The mean paired normalized recovery-area difference, uncertainty minus random, was approximately −0.00455. This small exploratory software pilot did not demonstrate an advantage for uncertainty sampling; it is not biological validation or a confirmatory doctoral result. Earlier local development attempts used a per-seed final partition and are labeled historical/unverified; their scores must not be used as blinded final comparisons.
+
+The browser workflow was exercised through creation, worker execution, pause, advance and finalization, including selected-dose inspection. Desktop and 390-pixel mobile layouts were inspected; mobile had no document-level horizontal overflow. Synthetic regression tests separately cover source preparation, grouping, pair isolation, cross-seed final blinding, no-effective panels, cancellation/retry, export redaction and frozen provenance.

@@ -663,6 +663,32 @@
             "title": "Software Version",
             "default": "0.2.0"
           },
+          "protocol_version": {
+            "type": "string",
+            "title": "Protocol Version",
+            "default": "legacy-unverified"
+          },
+          "runtime_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Runtime Versions"
+          },
+          "method_settings": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Method Settings"
+          },
           "traces": {
             "items": {
               "$ref": "#/components/schemas/StrategyTrace"

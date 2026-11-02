@@ -188,3 +188,41 @@ def test_selected_matrix_exposes_its_doses_without_exposing_the_acquisition_pool
     assert len(point.selected_matrices) == 1
     assert len(point.selected_matrices[0].doses) == 2
     assert point.selected_matrices[0].id == point.selected[0]
+
+
+def test_all_seeds_share_one_final_oracle_and_queued_export_keeps_it_hidden(tmp_path):
+    import io, json, zipfile
+    from tumor_dynamics.screening import CampaignConfig, CampaignRepository
+
+    store = Store(tmp_path / "data")
+    snapshot = import_almanac(source_file(tmp_path / "f.csv"), store, synthetic=True)
+    repo = CampaignRepository(store)
+    record = repo.create(CampaignConfig(snapshot_id=snapshot.id, seeds=5, rounds=1))
+    final = set(record.traces[0].partitions["final"])
+    assert all(set(t.partitions["final"]) == final for t in record.traces)
+    final_ids = {d.id for m in snapshot.matrices if m.pair in final for d in m.doses}
+    with zipfile.ZipFile(io.BytesIO(repo.export(record.id))) as z:
+        assert not final_ids & set(json.loads(z.read("observed-responses.json")))
+    repo.process_next()
+    assert all(
+        m.pair not in final
+        for t in repo.get(record.id).traces
+        for p in t.points
+        for m in p.selected_matrices
+    )
+
+
+def test_evidence_keeps_execution_provenance_and_deterministic_archive(tmp_path):
+    import io, json, zipfile
+    from tumor_dynamics.screening import CampaignConfig, CampaignRepository
+
+    store = Store(tmp_path / "data")
+    snapshot = import_almanac(source_file(tmp_path / "f.csv"), store, synthetic=True)
+    repo = CampaignRepository(store)
+    record = repo.create(CampaignConfig(snapshot_id=snapshot.id, seeds=1, rounds=1))
+    assert record.runtime_versions["scikit-learn"]
+    with zipfile.ZipFile(io.BytesIO(repo.export(record.id))) as z:
+        assert (
+            json.loads(z.read("provenance.json"))["runtime"] == record.runtime_versions
+        )
+        assert all(i.date_time == (1980, 1, 1, 0, 0, 0) for i in z.infolist())

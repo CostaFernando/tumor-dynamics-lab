@@ -4,7 +4,9 @@ from datetime import datetime, timezone
 import fcntl
 import io
 from uuid import uuid4
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
+import platform
+from importlib.metadata import version
 from .screening_data import ScreeningStore
 from .screening_models import CampaignConfig, CampaignRecord, StrategyTrace
 from .screening_engine import (
@@ -14,8 +16,19 @@ from .screening_engine import (
     step_trace,
     final_evaluations,
     training_matrices,
+    PREDICTOR_SETTINGS,
 )
 from .storage import Store
+
+PROTOCOL_VERSION = "shared-final-pair-holdout-v2"
+
+
+def runtime_versions() -> dict[str, str]:
+    return {
+        "python": platform.python_version(),
+        "scikit-learn": version("scikit-learn"),
+        "numpy": version("numpy"),
+    }
 
 
 class CampaignRepository:
@@ -47,6 +60,9 @@ class CampaignRepository:
             status="queued",
             created_at=datetime.now(timezone.utc).isoformat(),
             traces=traces,
+            protocol_version=PROTOCOL_VERSION,
+            runtime_versions=runtime_versions(),
+            method_settings=dict(PREDICTOR_SETTINGS),
         )
         with self.store.connect() as db:
             db.execute(
@@ -140,6 +156,14 @@ class CampaignRepository:
                 record.status = "running"
                 self.write(db, record)
             try:
+                if (
+                    record.runtime_versions != runtime_versions()
+                    or record.method_settings != PREDICTOR_SETTINGS
+                    or record.protocol_version != PROTOCOL_VERSION
+                ):
+                    raise ValueError(
+                        "Execution environment or protocol changed; retry with the current environment"
+                    )
                 snapshot = self.snapshots.get(record.configuration.snapshot_id)
                 while True:
                     record.traces = [
@@ -197,6 +221,14 @@ class CampaignRepository:
                 raise ValueError(
                     f"Only a completed campaign can be finalized (currently {record.status})"
                 )
+            if (
+                record.protocol_version != PROTOCOL_VERSION
+                or record.runtime_versions != runtime_versions()
+                or record.method_settings != PREDICTOR_SETTINGS
+            ):
+                raise ValueError(
+                    "Historical protocol or runtime cannot be finalized; create a new campaign"
+                )
             record.final_results = final_evaluations(
                 self.snapshots.get(record.configuration.snapshot_id),
                 record.traces,
@@ -238,8 +270,6 @@ class CampaignRepository:
             for d in [*m.doses, *m.single_agents]
         }
         import json
-        import platform
-        from importlib.metadata import version
 
         buffer = io.BytesIO()
         with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
@@ -256,23 +286,18 @@ class CampaignRepository:
                         "audit": snapshot.audit,
                         "limitations": snapshot.limitations,
                         "budget_unit": "unique reported response measurements",
-                        "predictor": {
-                            "estimators": 24,
-                            "max_depth": 8,
-                            "bootstrap": True,
-                            "n_jobs": 1,
-                        },
-                        "runtime": {
-                            "python": platform.python_version(),
-                            "scikit-learn": version("scikit-learn"),
-                            "numpy": version("numpy"),
-                        },
+                        "predictor": record.method_settings,
+                        "runtime": record.runtime_versions,
+                        "protocol_version": record.protocol_version,
                         "uncertainty": "ensemble standard deviation; 1.96 SD coverage is descriptive, not a calibrated interval",
                         "final_protocol_locked": record.status == "finalized",
                     },
                 ),
             ]:
+                entry = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                entry.compress_type = ZIP_DEFLATED
+                entry.external_attr = 0o100444 << 16
                 archive.writestr(
-                    name, json.dumps(value, sort_keys=True, indent=2, allow_nan=False)
+                    entry, json.dumps(value, sort_keys=True, indent=2, allow_nan=False)
                 )
         return buffer.getvalue()

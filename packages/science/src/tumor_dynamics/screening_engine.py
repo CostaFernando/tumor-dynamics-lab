@@ -14,6 +14,10 @@ from .screening_models import (
     FinalEvaluation,
 )
 
+PREDICTOR_SETTINGS = dict(
+    n_estimators=24, max_depth=8, min_samples_leaf=1, bootstrap=True, n_jobs=1
+)
+
 
 def eligible(d: DoseResponse, c: CampaignConfig) -> bool:
     # A molar restriction cannot silently compare mass concentrations to molarity.
@@ -36,7 +40,7 @@ def partition(
     s: ScreeningSnapshot, c: CampaignConfig, seed: int
 ) -> dict[str, list[str]]:
     pairs = sorted({m.pair for m in s.matrices if any(eligible(d, c) for d in m.doses)})
-    random.Random(seed).shuffle(pairs)
+    random.Random(c.seed).shuffle(pairs)
     if len(pairs) < 5:
         raise ValueError(
             "At least five eligible pairs are required for four disjoint roles"
@@ -44,6 +48,11 @@ def partition(
     counts = [max(1, int(len(pairs) * f)) for f in c.fractions[:3]]
     if sum(counts) >= len(pairs):
         raise ValueError("Partition fractions leave no final evaluation pairs")
+    # Every seed shares the same final oracle. Otherwise another seed's initial
+    # or acquired evidence could expose a nominally reserved final response.
+    final_pairs = pairs[sum(counts) :]
+    pairs = pairs[: sum(counts)]
+    random.Random(seed).shuffle(pairs)
     # Identity-only coverage heuristic: favor a broad initial drug panel without
     # inspecting any response. Uncovered identities remain explicit diagnostics.
     initial = []
@@ -55,12 +64,12 @@ def partition(
         remaining.remove(best)
         uncovered -= set(best.split(":"))
     pairs = initial + remaining
-    counts.append(len(pairs) - sum(counts))
     start = 0
     result = {}
-    for role, count in zip(("initial", "acquisition", "validation", "final"), counts):
+    for role, count in zip(("initial", "acquisition", "validation"), counts):
         result[role] = pairs[start : start + count]
         start += count
+    result["final"] = final_pairs
     return result
 
 
@@ -98,14 +107,7 @@ class ResponseEnsemble:
         self.cells = {m.cell for m, _ in rows}
         self.encoder = DictVectorizer()
         x = self.encoder.fit_transform([features(d, m.cell) for m, d in rows]).toarray()
-        self.model = RandomForestRegressor(
-            n_estimators=24,
-            max_depth=8,
-            min_samples_leaf=1,
-            bootstrap=True,
-            random_state=seed,
-            n_jobs=1,
-        )
+        self.model = RandomForestRegressor(**PREDICTOR_SETTINGS, random_state=seed)
         self.model.fit(x, [d.response for _, d in rows])
 
     def dose_predictions(self, m: DoseMatrix, c: CampaignConfig):
