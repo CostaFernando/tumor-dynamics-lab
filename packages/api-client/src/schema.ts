@@ -4,6 +4,92 @@
  */
 
 export interface paths {
+    "/screening/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Snapshots */
+        get: operations["list_screening_snapshots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/screening/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Campaigns */
+        get: operations["list_campaigns"];
+        put?: never;
+        /** Create */
+        post: operations["create_campaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/screening/campaigns/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["get_campaign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/screening/campaigns/{identity}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Action */
+        post: operations["campaign_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/screening/campaigns/{identity}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export */
+        get: operations["export_campaign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/snapshots": {
         parameters: {
             query?: never;
@@ -145,6 +231,84 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CampaignConfig */
+        CampaignConfig: {
+            /** Snapshot Id */
+            snapshot_id: string;
+            /**
+             * Mode
+             * @default automatic
+             * @enum {string}
+             */
+            mode: "automatic" | "step";
+            /**
+             * Rounds
+             * @default 10
+             */
+            rounds: number;
+            /**
+             * Seeds
+             * @default 5
+             */
+            seeds: number;
+            /**
+             * Seed
+             * @default 2026
+             */
+            seed: number;
+            /**
+             * Efficacy Threshold
+             * @default 50
+             */
+            efficacy_threshold: number;
+            /**
+             * Top K
+             * @default 10
+             */
+            top_k: number;
+            /**
+             * Max Measurements
+             * @default 10000
+             */
+            max_measurements: number;
+            /** Max Molar */
+            max_molar?: number | null;
+            /** Fractions */
+            fractions?: number[];
+        };
+        /** CampaignRecord */
+        CampaignRecord: {
+            /** Id */
+            id: string;
+            configuration: components["schemas"]["CampaignConfig"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "waiting" | "completed" | "finalized" | "failed" | "cancelled";
+            /** Created At */
+            created_at: string;
+            /**
+             * Method Version
+             * @default identity-random-forest-v1
+             */
+            method_version: string;
+            /**
+             * Software Version
+             * @default 0.2.0
+             */
+            software_version: string;
+            /** Traces */
+            traces: components["schemas"]["StrategyTrace"][];
+            /** Final Results */
+            final_results?: components["schemas"]["FinalEvaluation"][] | null;
+            /** Paired Auc Differences */
+            paired_auc_differences?: number[] | null;
+            /** Mean Paired Auc Difference */
+            mean_paired_auc_difference?: number | null;
+            /** Error */
+            error?: string | null;
+        };
         /** CategoryComparison */
         CategoryComparison: {
             /** Category */
@@ -168,6 +332,48 @@ export interface components {
             name: string;
             /** Treatments */
             treatments?: components["schemas"]["Treatment"][];
+        };
+        /** DoseMatrix */
+        DoseMatrix: {
+            /** Id */
+            id: string;
+            /** Pair */
+            pair: string;
+            /** Cell */
+            cell: string;
+            /** Study */
+            study: string;
+            /** Laboratory */
+            laboratory: string;
+            /** Plate */
+            plate: string;
+            /** Doses */
+            doses: components["schemas"]["DoseResponse"][];
+            /** Single Agents */
+            single_agents?: components["schemas"]["DoseResponse"][];
+        };
+        /** DoseResponse */
+        DoseResponse: {
+            /** Id */
+            id: string;
+            /** Drug A */
+            drug_a: string;
+            /** Drug B */
+            drug_b: string;
+            /** Dose A */
+            dose_a: number;
+            /** Dose B */
+            dose_b: number;
+            /** Unit A */
+            unit_a: string;
+            /** Unit B */
+            unit_b: string;
+            /** Response */
+            response: number;
+            /** Metadata */
+            metadata: {
+                [key: string]: string;
+            };
         };
         /** Eligibility */
         Eligibility: {
@@ -215,6 +421,21 @@ export interface components {
             /** Samples */
             samples: components["schemas"]["Sample"][];
         };
+        /** FinalEvaluation */
+        FinalEvaluation: {
+            /** Seed */
+            seed: number;
+            /** Strategy */
+            strategy: string;
+            /** Points */
+            points: components["schemas"]["RecoveryPoint"][];
+            /** Normalized Auc */
+            normalized_auc: number | null;
+            /** Common Budget Start */
+            common_budget_start: number;
+            /** Common Budget End */
+            common_budget_end: number;
+        };
         /** ForecastResult */
         ForecastResult: {
             /** Input Categories */
@@ -231,6 +452,33 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** MatrixPrediction */
+        MatrixPrediction: {
+            /** Matrix Id */
+            matrix_id: string;
+            /** Pair */
+            pair: string;
+            /** Cell */
+            cell: string;
+            /** Predicted Growth */
+            predicted_growth: number;
+            /** Disagreement */
+            disagreement: number;
+            /** Dose A */
+            dose_a: number;
+            /** Dose B */
+            dose_b: number;
+            /** Unit A */
+            unit_a: string;
+            /** Unit B */
+            unit_b: string;
+            /** Unseen Drugs */
+            unseen_drugs: string[];
+            /** Unseen Cell */
+            unseen_cell: boolean;
+            /** Single Agent Benefit */
+            single_agent_benefit?: number | null;
+        };
         /** Observation */
         Observation: {
             sample: components["schemas"]["Sample"];
@@ -240,6 +488,33 @@ export interface components {
             proportions: {
                 [key: string]: number;
             };
+        };
+        /** RecoveryPoint */
+        RecoveryPoint: {
+            /** Round */
+            round: number;
+            /** Budget */
+            budget: number;
+            /** Acquired Matrices */
+            acquired_matrices: number;
+            /** Selected */
+            selected: string[];
+            /** Selected Matrices */
+            selected_matrices?: components["schemas"]["DoseMatrix"][];
+            /** Recall */
+            recall: number | null;
+            /** Precision */
+            precision: number;
+            /** Effective Count */
+            effective_count: number;
+            /** Mae */
+            mae: number;
+            /** Descriptive Coverage */
+            descriptive_coverage: number;
+            /** Mean Disagreement */
+            mean_disagreement: number;
+            /** Ranking */
+            ranking: components["schemas"]["MatrixPrediction"][];
         };
         /** RunConfiguration */
         RunConfiguration: {
@@ -308,6 +583,31 @@ export interface components {
             /** Cell State Summary */
             cell_state_summary?: string | null;
         };
+        /** ScreeningSummary */
+        ScreeningSummary: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Synthetic */
+            synthetic: boolean;
+            /** Source Sha256 */
+            source_sha256: string;
+            /** Source Url */
+            source_url: string;
+            /** Matrix Count */
+            matrix_count: number;
+            /** Pair Count */
+            pair_count: number;
+            /** Cells */
+            cells: string[];
+            /** Audit */
+            audit: {
+                [key: string]: number;
+            };
+            /** Limitations */
+            limitations: string[];
+        };
         /** Snapshot */
         Snapshot: {
             /** Id */
@@ -315,6 +615,26 @@ export interface components {
             experiment: components["schemas"]["Experiment"];
             /** Observations */
             observations: components["schemas"]["Observation"][];
+        };
+        /** StrategyTrace */
+        StrategyTrace: {
+            /** Seed */
+            seed: number;
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "uncertainty" | "random";
+            /** Partitions */
+            partitions: {
+                [key: string]: string[];
+            };
+            /** Acquired */
+            acquired?: string[];
+            /** Points */
+            points?: components["schemas"]["RecoveryPoint"][];
+            /** Stop Reason */
+            stop_reason?: string | null;
         };
         /** TargetEvaluation */
         TargetEvaluation: {
@@ -373,6 +693,173 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_screening_snapshots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreeningSummary"][];
+                };
+            };
+        };
+    };
+    list_campaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignRecord"][];
+                };
+            };
+        };
+    };
+    create_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    campaign_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+                action: "advance" | "cancel" | "retry" | "finalize";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_campaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_snapshots: {
         parameters: {
             query?: never;

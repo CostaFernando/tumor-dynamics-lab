@@ -1,5 +1,7 @@
 # Local development
 
+The main application now implements the [ALMANAC screening pilot](almanac-pilot.md). `pnpm demo` initializes a fictional screening panel. The detailed lineage inspection, forecast and export sections below describe the historical release; those CLI/API inputs remain readable separately. Current screening commands and interpretation are documented in the pilot guide.
+
 Use Node.js 22 or newer, pnpm 11.25.0, Python 3.12 or newer, and uv. Install dependencies before working offline:
 
 ```sh

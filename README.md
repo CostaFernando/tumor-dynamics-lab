@@ -1,16 +1,12 @@
 # Tumor Dynamics Lab
 
-A local research workbench for exploring how tumor populations change during treatment and recovery, forecasting lineage proportions, and comparing predictions with later experimental observations.
+A local research workbench for predicting drug-combination responses and selecting informative cancer-screening experiments with fewer revealed measurements.
 
-## Project status
+The ALMANAC pilot imports real measured dose matrices, compares uncertainty-based and random acquisition, and evaluates a fixed ranking on reserved drug pairs. It preserves original-scale normalized growth, an explicit measurement-budget proxy and reproducible campaign evidence. The authoritative specification is [issue #12](https://github.com/CostaFernando/tumor-dynamics-lab/issues/12).
 
-The local implementation supports prepared-folder imports, an immutable synthetic demonstration, both baseline predictors, saved held-out evaluation, cancellation/interruption/retry, history and evidence ZIP export. The Next.js research workbench includes the inspect → configure → review walkthrough. See [installation and development](docs/development.md), [release verification](docs/release-verification.md) and [evidence bundles](docs/evidence-export.md).
+## Run locally
 
-The authoritative first-release specification lives in GitHub Issues; see the specification link below. Verification uses fictional data and establishes software behavior; real-data biological validation remains future work.
-
-## Quick start
-
-Install Node.js 22+, pnpm 11.25.0, Python 3.12+ and uv, then run:
+Install Node.js 22+, pnpm 11.25.0, Python 3.12+ and uv:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -19,54 +15,49 @@ pnpm demo
 pnpm dev
 ```
 
-Open `http://127.0.0.1:3000`. Dependencies and local assets must be installed before offline execution. The [release guide](docs/release-verification.md) describes production startup, offline checks and Docker persistence. The Docker image, separate-service workflow, persistent storage and evidence downloads have also been verified; the release guide distinguishes native offline isolation from the normal Compose network scope.
+Open `http://127.0.0.1:3000`. `pnpm demo` installs an explicitly fictional screening panel for checking software behavior. For the real pilot, obtain the official ALMANAC archive and follow [data import and campaign execution](docs/almanac-pilot.md). Data, metadata and artifacts persist under `data/` (or `TDL_DATA_DIR`), outside Git. One local user and one worker are supported on macOS/Linux.
 
-## First release
+## Research workflow
 
-The first workflow imports a prepared experiment through a command-line interface, displays treatment and sampling timelines, and lets a researcher forecast later lineage proportions from an earlier cutoff. Two reference methods—last observed composition and damped trend extrapolation—are compared with held-out observations. Runs persist locally and can be reopened or exported with their configurations and results.
+1. Import an audited, immutable screening snapshot through the CLI.
+2. Fix efficacy, admissible doses, pair-grouped partitions, seeds and budget before creating a campaign.
+3. Run automatically or advance one acquisition round at a time. Each strategy sees only its own acquired responses.
+4. Inspect development-validation recovery curves, dose predictions, selected measurements and uncertainty diagnostics.
+5. Lock a completed protocol to evaluate reserved final pairs, then export evidence and paired results.
 
-The release includes an explicitly fictional, CPU-only demonstration that operates without network access after installation. Real research datasets are acquired separately. Research value drives the roadmap; reusable engineering evaluation tasks can emerge from normal development.
+The default functional criterion is an exploratory `PercentGrowth <= 50`; normalized growth is distinct from viability, cell death, single-agent benefit and synergy. A matrix is ranked by its minimum predicted response across eligible doses. Budget counts unique reported response measurements, including available shared single-agent references once; it does not reconstruct unreported physical well costs or money.
 
-## Scientific scope
-
-- A lineage identifies shared ancestry; a cell state describes measured biological characteristics. These are separate dimensions.
-- Observed proportions describe sampled composition. They do not establish absolute cell growth, and non-detection does not establish extinction.
-- Predictions use observations available by the cutoff. Held-out measurements and newly detected lineage identities enter evaluation separately.
-- Synthetic demonstrations exercise software behavior; biological validation requires real experiments and an appropriate evaluation protocol.
-
-The longer-term research direction includes temporal cancer datasets such as SUM159PT, Watermelon and TS543. Dataset adapters, gene-expression forecasting and learned models follow the first release. This is a research project; clinical treatment selection is outside its scope.
+The baseline is a CPU random-forest ensemble using drug identity, dose and cell-line identity. Its spread is an uncalibrated uncertainty estimate. Synthetic demonstrations establish software behavior, and a small real-data pilot does not establish biological generalization or clinical utility. GDSC, BATCHIE, molecular representations, deep architectures and Hopfield extensions follow this pilot.
 
 ## Architecture
 
 | Component | Responsibility |
 | --- | --- |
-| Next.js / TypeScript | Research interface and visual comparisons |
-| FastAPI / Python | Validated HTTP API and OpenAPI contract |
-| Python scientific package | Dataset validation, eligibility, predictors and evaluation |
-| Python worker | Persistent execution independent of the browser |
-| SQLite and local files | Metadata, queue, immutable snapshots and results |
-| pnpm + uv + Turborepo | Language workspaces and coordinated development commands |
+| Next.js / TypeScript | Campaign configuration, history and evidence interface |
+| FastAPI / Python | Validated HTTP API and generated OpenAPI contract |
+| Python scientific package | Source preparation, prediction, acquisition and evaluation |
+| Python worker | Persistent execution independent of browser lifetime |
+| SQLite and immutable local files | Campaign queue, checkpoints and input snapshots |
+| pnpm + uv + Turborepo | Language workspaces and coordinated commands |
 
-The TypeScript API client is generated from the Python API contract. The scientific package runs independently through the CLI and tests. The supported installation uses one local user and one worker on macOS/Linux.
+Scientific execution is available independently through Python and the CLI. The stack remains unchanged from the original lineage-forecasting release. Historical lineage inputs and API/CLI functionality remain readable separately; the main UI now centers on screening.
 
-## Documentation
+## Documentation and checks
 
-- [First-release specification and accepted design decisions — issue #1](https://github.com/CostaFernando/tumor-dynamics-lab/issues/1)
-- [Domain glossary](GLOSSARY.md)
-- [Architecture decisions](docs/adr/)
-- [Issue tracker conventions](docs/agents/issue-tracker.md)
-- [Triage labels](docs/agents/triage-labels.md)
-- [Domain documentation conventions](docs/agents/domain.md)
-- [Agent entry point](AGENTS.md)
+- [ALMANAC pilot, provenance and operating instructions](docs/almanac-pilot.md)
+- [Domain glossary](GLOSSARY.md) and [architecture decisions](docs/adr/)
+- [Implementation specification](https://github.com/CostaFernando/tumor-dynamics-lab/issues/12)
+- [Development commands](docs/development.md)
+- [Historical lineage release specification](https://github.com/CostaFernando/tumor-dynamics-lab/issues/1)
 
-Specifications and implementation tickets live in GitHub Issues. The repository holds enduring vocabulary, architecture decisions and operational documentation.
+```sh
+pnpm check
+pnpm test
+pnpm build
+```
 
-## Data and reproducibility
-
-Prepared inputs begin with experiment metadata and lineage counts per sample; full expression matrices are optional. Imports create immutable local snapshots. Each run identifies its input snapshot, method version, cutoff, settings and outcomes.
-
-Local datasets, run artifacts, databases, exports and credentials are excluded from Git. Small synthetic fixtures can be versioned under `fixtures/`. Dataset redistribution permissions are checked separately from the project license.
+Regenerate the TypeScript contract with `pnpm api:generate` after API changes. Specifications and implementation tickets live in GitHub Issues; the repository holds domain, architecture and operational documentation.
 
 ## License
 
-Original project code and documentation are available under the [MIT license](LICENSE). External datasets and third-party materials retain their own terms.
+Original project code and documentation are available under the [MIT license](LICENSE). External datasets, models and third-party materials retain their own terms; public availability is not unrestricted redistribution permission. Real datasets are acquired separately and excluded from Git.

@@ -1,0 +1,5 @@
+# Center the workbench on drug-combination screening
+
+The doctorate now investigates functional-response prediction and retrospective selection of drug-combination experiments, replacing lineage-proportion forecasting as the main application workflow. The next release will start with a real NCI-ALMANAC pilot, a simple predictor with uncertainty, sequential acquisition and comparison with random selection on an independent evaluation set; campaigns will support automatic rounds and an optional single-round mode. The lineage workflow will remain in Git history rather than be maintained as a parallel application module, avoiding two competing scientific workflows while retaining the existing TypeScript/Python stack and reusable local execution infrastructure.
+
+ADR 0001 remains valid for interpreting lineage data but no longer defines the main workflow; ADRs 0002–0004 continue to govern scientific ownership, persistence and the language boundary. GDSC, BATCHIE, molecular representations and additional learned architectures will follow the pilot rather than block it. Detailed requirements and acceptance criteria belong in GitHub Issues.

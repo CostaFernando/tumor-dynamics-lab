@@ -5,6 +5,222 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/screening/snapshots": {
+      "get": {
+        "summary": "Snapshots",
+        "operationId": "list_screening_snapshots",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScreeningSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Screening Snapshots"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/screening/campaigns": {
+      "get": {
+        "summary": "Campaigns",
+        "operationId": "list_campaigns",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignRecord"
+                  },
+                  "type": "array",
+                  "title": "Response List Campaigns"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create",
+        "operationId": "create_campaign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/screening/campaigns/{identity}": {
+      "get": {
+        "summary": "Detail",
+        "operationId": "get_campaign",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/screening/campaigns/{identity}/{action}": {
+      "post": {
+        "summary": "Action",
+        "operationId": "campaign_action",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "advance",
+                "cancel",
+                "retry",
+                "finalize"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/screening/campaigns/{identity}/export": {
+      "get": {
+        "summary": "Export",
+        "operationId": "export_campaign",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/snapshots": {
       "get": {
         "summary": "List Snapshots",
@@ -328,6 +544,194 @@
   },
   "components": {
     "schemas": {
+      "CampaignConfig": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Snapshot Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "step"
+            ],
+            "title": "Mode",
+            "default": "automatic"
+          },
+          "rounds": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Rounds",
+            "default": 10
+          },
+          "seeds": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Seeds",
+            "default": 5
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 1073741824.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 2026
+          },
+          "efficacy_threshold": {
+            "type": "number",
+            "title": "Efficacy Threshold",
+            "default": 50.0
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 10
+          },
+          "max_measurements": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Max Measurements",
+            "default": 10000
+          },
+          "max_molar": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Molar"
+          },
+          "fractions": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Fractions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "snapshot_id"
+        ],
+        "title": "CampaignConfig"
+      },
+      "CampaignRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/CampaignConfig"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "waiting",
+              "completed",
+              "finalized",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "method_version": {
+            "type": "string",
+            "title": "Method Version",
+            "default": "identity-random-forest-v1"
+          },
+          "software_version": {
+            "type": "string",
+            "title": "Software Version",
+            "default": "0.2.0"
+          },
+          "traces": {
+            "items": {
+              "$ref": "#/components/schemas/StrategyTrace"
+            },
+            "type": "array",
+            "title": "Traces"
+          },
+          "final_results": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FinalEvaluation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Results"
+          },
+          "paired_auc_differences": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paired Auc Differences"
+          },
+          "mean_paired_auc_difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Paired Auc Difference"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "configuration",
+          "status",
+          "created_at",
+          "traces"
+        ],
+        "title": "CampaignRecord"
+      },
       "CategoryComparison": {
         "properties": {
           "category": {
@@ -403,6 +807,117 @@
           "name"
         ],
         "title": "Culture"
+      },
+      "DoseMatrix": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "pair": {
+            "type": "string",
+            "title": "Pair"
+          },
+          "cell": {
+            "type": "string",
+            "title": "Cell"
+          },
+          "study": {
+            "type": "string",
+            "title": "Study"
+          },
+          "laboratory": {
+            "type": "string",
+            "title": "Laboratory"
+          },
+          "plate": {
+            "type": "string",
+            "title": "Plate"
+          },
+          "doses": {
+            "items": {
+              "$ref": "#/components/schemas/DoseResponse"
+            },
+            "type": "array",
+            "title": "Doses"
+          },
+          "single_agents": {
+            "items": {
+              "$ref": "#/components/schemas/DoseResponse"
+            },
+            "type": "array",
+            "title": "Single Agents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "pair",
+          "cell",
+          "study",
+          "laboratory",
+          "plate",
+          "doses"
+        ],
+        "title": "DoseMatrix"
+      },
+      "DoseResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "drug_a": {
+            "type": "string",
+            "title": "Drug A"
+          },
+          "drug_b": {
+            "type": "string",
+            "title": "Drug B"
+          },
+          "dose_a": {
+            "type": "number",
+            "title": "Dose A"
+          },
+          "dose_b": {
+            "type": "number",
+            "title": "Dose B"
+          },
+          "unit_a": {
+            "type": "string",
+            "title": "Unit A"
+          },
+          "unit_b": {
+            "type": "string",
+            "title": "Unit B"
+          },
+          "response": {
+            "type": "number",
+            "title": "Response"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Metadata"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "drug_a",
+          "drug_b",
+          "dose_a",
+          "dose_b",
+          "unit_a",
+          "unit_b",
+          "response",
+          "metadata"
+        ],
+        "title": "DoseResponse"
       },
       "Eligibility": {
         "properties": {
@@ -505,6 +1020,55 @@
         ],
         "title": "Experiment"
       },
+      "FinalEvaluation": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "normalized_auc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Auc"
+          },
+          "common_budget_start": {
+            "type": "integer",
+            "title": "Common Budget Start"
+          },
+          "common_budget_end": {
+            "type": "integer",
+            "title": "Common Budget End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seed",
+          "strategy",
+          "points",
+          "normalized_auc",
+          "common_budget_start",
+          "common_budget_end"
+        ],
+        "title": "FinalEvaluation"
+      },
       "ForecastResult": {
         "properties": {
           "input_categories": {
@@ -558,6 +1122,84 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "MatrixPrediction": {
+        "properties": {
+          "matrix_id": {
+            "type": "string",
+            "title": "Matrix Id"
+          },
+          "pair": {
+            "type": "string",
+            "title": "Pair"
+          },
+          "cell": {
+            "type": "string",
+            "title": "Cell"
+          },
+          "predicted_growth": {
+            "type": "number",
+            "title": "Predicted Growth"
+          },
+          "disagreement": {
+            "type": "number",
+            "title": "Disagreement"
+          },
+          "dose_a": {
+            "type": "number",
+            "title": "Dose A"
+          },
+          "dose_b": {
+            "type": "number",
+            "title": "Dose B"
+          },
+          "unit_a": {
+            "type": "string",
+            "title": "Unit A"
+          },
+          "unit_b": {
+            "type": "string",
+            "title": "Unit B"
+          },
+          "unseen_drugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unseen Drugs"
+          },
+          "unseen_cell": {
+            "type": "boolean",
+            "title": "Unseen Cell"
+          },
+          "single_agent_benefit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Single Agent Benefit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "matrix_id",
+          "pair",
+          "cell",
+          "predicted_growth",
+          "disagreement",
+          "dose_a",
+          "dose_b",
+          "unit_a",
+          "unit_b",
+          "unseen_drugs",
+          "unseen_cell"
+        ],
+        "title": "MatrixPrediction"
+      },
       "Observation": {
         "properties": {
           "sample": {
@@ -583,6 +1225,90 @@
           "proportions"
         ],
         "title": "Observation"
+      },
+      "RecoveryPoint": {
+        "properties": {
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "budget": {
+            "type": "integer",
+            "title": "Budget"
+          },
+          "acquired_matrices": {
+            "type": "integer",
+            "title": "Acquired Matrices"
+          },
+          "selected": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Selected"
+          },
+          "selected_matrices": {
+            "items": {
+              "$ref": "#/components/schemas/DoseMatrix"
+            },
+            "type": "array",
+            "title": "Selected Matrices"
+          },
+          "recall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall"
+          },
+          "precision": {
+            "type": "number",
+            "title": "Precision"
+          },
+          "effective_count": {
+            "type": "integer",
+            "title": "Effective Count"
+          },
+          "mae": {
+            "type": "number",
+            "title": "Mae"
+          },
+          "descriptive_coverage": {
+            "type": "number",
+            "title": "Descriptive Coverage"
+          },
+          "mean_disagreement": {
+            "type": "number",
+            "title": "Mean Disagreement"
+          },
+          "ranking": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixPrediction"
+            },
+            "type": "array",
+            "title": "Ranking"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round",
+          "budget",
+          "acquired_matrices",
+          "selected",
+          "recall",
+          "precision",
+          "effective_count",
+          "mae",
+          "descriptive_coverage",
+          "mean_disagreement",
+          "ranking"
+        ],
+        "title": "RecoveryPoint"
       },
       "RunConfiguration": {
         "properties": {
@@ -789,6 +1515,76 @@
         ],
         "title": "Sample"
       },
+      "ScreeningSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "title": "Synthetic"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Sha256"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "matrix_count": {
+            "type": "integer",
+            "title": "Matrix Count"
+          },
+          "pair_count": {
+            "type": "integer",
+            "title": "Pair Count"
+          },
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "audit": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Audit"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "synthetic",
+          "source_sha256",
+          "source_url",
+          "matrix_count",
+          "pair_count",
+          "cells",
+          "audit",
+          "limitations"
+        ],
+        "title": "ScreeningSummary"
+      },
       "Snapshot": {
         "properties": {
           "id": {
@@ -814,6 +1610,65 @@
           "observations"
         ],
         "title": "Snapshot"
+      },
+      "StrategyTrace": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "uncertainty",
+              "random"
+            ],
+            "title": "Strategy"
+          },
+          "partitions": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Partitions"
+          },
+          "acquired": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Acquired"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seed",
+          "strategy",
+          "partitions"
+        ],
+        "title": "StrategyTrace"
       },
       "TargetEvaluation": {
         "properties": {

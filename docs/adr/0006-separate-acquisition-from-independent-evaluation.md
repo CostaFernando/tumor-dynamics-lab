@@ -1,0 +1,5 @@
+# Separate acquisition from independent evaluation
+
+Retrospective campaigns acquire complete measured drug-pair dose matrices for one cell line and source experiment, keeping related replicates together and accounting explicitly for required controls and shared measurements. Acquiring individual dose rows would simplify scheduling but could understate experimental cost and expose related responses prematurely. Initial training, acquisition, development validation and independent final evaluation have separate roles; entire unordered drug pairs, including their doses, replicates and measurements across cell lines, remain on one side of any partition boundary to avoid related-measurement leakage.
+
+The first pilot evaluates previously unseen pairs, while previously unseen individual drugs, cell lines and studies require separately defined evaluations. ALMANAC PercentGrowth is retained as the primary functional-response target in its original assay scale; benefit over matched single agents and interaction scores remain distinct outcomes.

@@ -42,6 +42,10 @@ class Worker:
         """Execute one attempt; optional checkpoint supports deterministic integration controls."""
         if self._lock is None:
             raise RuntimeError('Use Worker as an ownership context before processing')
+        from .screening import CampaignRepository
+        campaign_id = CampaignRepository(self.store).process_next()
+        if campaign_id is not None:
+            return campaign_id
         repository = self.repository
         run = repository.claim()
         if run is None:

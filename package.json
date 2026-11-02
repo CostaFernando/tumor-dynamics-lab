@@ -7,7 +7,7 @@
     "check": "turbo check",
     "test": "turbo test",
     "build": "turbo build",
-    "demo": "uv run tdl demo",
+    "demo": "uv run tdl screening-demo",
     "api:generate": "uv run python scripts/export_openapi.py && pnpm --filter @tdl/api-client generate",
     "worker": "uv run tdl worker",
     "verify:release": "uv run --offline --no-sync python scripts/verify_release.py",

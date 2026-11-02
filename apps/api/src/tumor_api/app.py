@@ -5,10 +5,12 @@ from tumor_dynamics.storage import Store
 from tumor_dynamics.forecasting import RunConfiguration, Eligibility, eligibility
 from tumor_dynamics.runs import RunRepository, RunRecord, RunId
 from tumor_dynamics.exports import ExportRequest, export_evidence
+from .screening import screening_router
 
 
 def create_app(root: Path | str | None = None) -> FastAPI:
     app = FastAPI(title='Tumor Dynamics Lab', version='0.1.0')
+    app.include_router(screening_router(root))
     # Initialize storage on request, so contract generation has no side effects.
     def store():
         return Store(root)

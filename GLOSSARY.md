@@ -1,8 +1,74 @@
 # Tumor Dynamics Lab
 
-A research workbench for forecasting changes in tumor populations during treatment and recovery.
+A research workbench for predicting drug-combination responses and selecting informative experiments in cancer.
 
 ## Language
+
+**Screening campaign**:
+A sequence of experimental selections aimed at learning treatment responses and identifying effective drug combinations within a defined candidate set and measurement budget.
+
+**Retrospective acquisition**:
+Selection of previously measured experiments whose results are initially hidden and become available for learning only after selection.
+_Avoid_: New laboratory experiment as a synonym
+
+**Acquisition round**:
+One selection of experimental measurements followed by revelation of their results and an update of the predictor.
+
+**Functional response**:
+A measured effect of treatment on cell growth or viability in a defined assay and experimental context.
+_Avoid_: Molecular response, synergy as synonyms
+
+**Acquisition unit**:
+A complete measured drug-pair dose matrix for one cell line and source experiment, with related replicates kept together and required controls and shared measurements accounted for explicitly.
+_Avoid_: Individual dose row as a synonym
+
+**Normalized growth**:
+Cell growth expressed relative to the reference measurements defined by the assay. ALMANAC PercentGrowth uses a time-zero reference and is distinct from viability and percentage cell death.
+
+**Efficacy criterion**:
+A rule fixed before a screening campaign that identifies a sufficiently strong functional response within its declared assay and admissible doses.
+_Avoid_: Synergy as a synonym
+
+**Drug-pair holdout**:
+An evaluation partition that excludes an entire unordered drug pair from training, keeping its doses, replicates and measurements across cell lines together.
+
+**Acquisition pool**:
+Previously measured experimental candidates whose responses are hidden until selected for learning within a campaign.
+
+**Independent evaluation set**:
+Reserved observations used to assess predictions whose responses cannot enter model training or experimental acquisition.
+
+**Matrix ranking score**:
+The lowest predicted normalized growth among a dose matrix's predeclared admissible combination doses, with lower values ranked first.
+
+**Effective matrix**:
+A dose matrix with at least one predeclared admissible combination dose whose observed functional response meets the campaign's efficacy criterion.
+
+**Admissible dose**:
+A measured treatment concentration eligible for a campaign under rules fixed before execution. Eligibility alone does not establish clinical feasibility or safety.
+
+**Retrospective measurement budget**:
+A proxy for experimental resources based on the unique reported response measurements revealed during a campaign, accounting for shared measurements once and tracking available controls explicitly.
+_Avoid_: Exact laboratory well count, monetary cost as synonyms
+
+**Identity-based response baseline**:
+A reference predictor using drug identities, doses and cell-line identity to estimate functional response without chemical or molecular features.
+
+**Ensemble disagreement**:
+Variation among predictions from an ensemble, used as an uncertainty estimate whose calibration must be evaluated.
+_Avoid_: Calibrated uncertainty as a synonym
+
+**Recall at K**:
+The fraction of all effective matrices in an evaluation set that occur among the first K ranked matrices. It is undefined when the evaluation set has no effective matrices.
+
+**Precision at K**:
+The fraction of the first K ranked matrices that meet the efficacy criterion, using the actual number ranked when fewer than K are available.
+
+**Recovery curve**:
+Recall at a fixed K as a function of cumulative revealed measurement budget, evaluated on a fixed independent set of matrices.
+
+**Paired campaign comparison**:
+A comparison of acquisition strategies using identical partitions, initial measurements, predictor settings and random seeds, with each strategy learning only from its own acquisitions.
 
 **Lineage**:
 A group of cells sharing an experimentally identified ancestry. A lineage can contain multiple cell states.

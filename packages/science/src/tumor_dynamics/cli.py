@@ -11,9 +11,21 @@ from .storage import Store
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Local lineage-composition research tools')
+    parser = argparse.ArgumentParser(description='Local cancer screening research tools')
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('demo', help='Initialize the fixed fictional experiment idempotently')
+    commands.add_parser('screening-demo', help='Initialize an explicitly fictional screening panel')
+    almanac=commands.add_parser('almanac-import', help='Import a local official ALMANAC CSV or ZIP')
+    almanac.add_argument('path')
+    almanac.add_argument('--cell',action='append')
+    almanac.add_argument('--drug',action='append')
+    almanac.add_argument('--max-pairs',type=int,default=100)
+    campaign=commands.add_parser('campaign',help='Queue a screening campaign using a JSON protocol')
+    campaign.add_argument('protocol')
+    action=commands.add_parser('campaign-action',help='Inspect, advance, cancel, retry, finalize or export a campaign')
+    action.add_argument('identity')
+    action.add_argument('action',choices=['inspect','advance','cancel','retry','finalize','export'])
+    action.add_argument('--output')
     prepared = commands.add_parser('import', help='Import a versioned prepared local folder')
     prepared.add_argument('folder')
     inspect = commands.add_parser('inspect', help='Inspect a managed immutable snapshot')
@@ -32,7 +44,21 @@ def main():
     args = parser.parse_args()
     try:
         store = Store()
-        if args.command == 'demo':
+        if args.command in ('screening-demo','almanac-import','campaign','campaign-action'):
+            from pathlib import Path
+            from .screening import CampaignConfig,CampaignRepository
+            from .screening_data import import_almanac,summarize
+            from .screening_demo import setup_screening_demo
+            repository=CampaignRepository(store)
+            if args.command=='screening-demo': print(summarize(setup_screening_demo(store)).model_dump_json(indent=2))
+            elif args.command=='almanac-import': print(summarize(import_almanac(args.path,store,cells=args.cell,drugs=args.drug,max_pairs=args.max_pairs)).model_dump_json(indent=2))
+            elif args.command=='campaign': print(repository.create(CampaignConfig.model_validate_json(Path(args.protocol).read_text())).model_dump_json(indent=2))
+            elif args.action=='export':
+                if not args.output: raise ValueError('--output is required for export')
+                Path(args.output).write_bytes(repository.export(args.identity))
+                print(json.dumps({'output':args.output}))
+            else: print((repository.get(args.identity) if args.action=='inspect' else getattr(repository,args.action)(args.identity)).model_dump_json(indent=2))
+        elif args.command == 'demo':
             snapshot = setup_demo(store)
             print(json.dumps({'snapshot_id': snapshot.id, 'synthetic': True}))
         elif args.command == 'import':
