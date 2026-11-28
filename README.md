@@ -1,12 +1,21 @@
 # Tumor Dynamics Lab
 
-A local research workbench for exploring how tumor populations change during treatment and recovery, forecasting lineage proportions, and comparing predictions with later experimental observations.
+Given a tumor culture sampled through day 7, how well can we forecast its lineage proportions on days 14 and 21? This local research workbench compares two baseline predictors, keeps future measurements out of the forecast, and saves each prediction alongside the evidence used to score it.
 
-## Project status
+## A forecast you can inspect
 
-The local implementation supports prepared-folder imports, an immutable synthetic demonstration, both baseline predictors, saved held-out evaluation, cancellation/interruption/retry, history and evidence ZIP export. The Next.js research workbench includes the inspect → configure → review walkthrough. See [installation and development](docs/development.md), [release verification](docs/release-verification.md) and [evidence bundles](docs/evidence-export.md).
+In the synthetic demo, the first method carries the day-7 proportions forward. The second extrapolates recent changes with damping. Holding the proportions fixed produced the lower error at both horizons in this example.
 
-The authoritative first-release specification lives in GitHub Issues; see the specification link below. Verification uses fictional data and establishes software behavior; real-data biological validation remains future work.
+| Baseline | Day 14 error | Day 21 error |
+| --- | ---: | ---: |
+| Last observed composition | 0.200 | 0.350 |
+| Damped trend extrapolation | 0.243 | 0.401 |
+
+Error is total variation distance between forecast and observed composition. Zero indicates an exact match. Both forecasts use the same cutoff, culture and sampling scope. The demo uses fictional counts to exercise the software. Biological validation on real experiments remains future work.
+
+- **Forecasting.** The [predictors](packages/science/src/tumor_dynamics/forecasting.py) take observations available by the cutoff. A [regression test](packages/science/tests/test_forecasting.py) passes future measurements directly to the predictor and checks that it rejects them.
+- **Evaluation.** Lineage D first appears after the cutoff. The [evaluator](packages/science/src/tumor_dynamics/evaluation.py) accounts for that lineage when scoring the forecast. The [end-to-end test](packages/science/tests/test_evaluation.py) verifies that D never enters the saved prediction.
+- **Reproducibility.** Each run records its input snapshot, configuration, method version and outcome. [Worker lifecycle tests](packages/science/tests/test_lifecycle.py) cover cancellation, interruption and retry. A run can be reopened locally or downloaded as an [evidence bundle](docs/evidence-export.md).
 
 ## Quick start
 
@@ -21,11 +30,11 @@ pnpm dev
 
 Open `http://127.0.0.1:3000`. Dependencies and local assets must be installed before offline execution. The [release guide](docs/release-verification.md) describes production startup, offline checks and Docker persistence. The Docker image, separate-service workflow, persistent storage and evidence downloads have also been verified; the release guide distinguishes native offline isolation from the normal Compose network scope.
 
-## First release
+To explore the table in the workbench, select the demo culture, use day 7 as the cutoff, and choose days 14 and 21 as targets. Run each baseline with its default settings. To inspect the underlying checks from the command line, run the focused tests after installation.
 
-The first workflow imports a prepared experiment through a command-line interface, displays treatment and sampling timelines, and lets a researcher forecast later lineage proportions from an earlier cutoff. Two reference methods—last observed composition and damped trend extrapolation—are compared with held-out observations. Runs persist locally and can be reopened or exported with their configurations and results.
-
-The release includes an explicitly fictional, CPU-only demonstration that operates without network access after installation. Real research datasets are acquired separately. Research value drives the roadmap; reusable engineering evaluation tasks can emerge from normal development.
+```sh
+uv run pytest -q packages/science/tests/test_forecasting.py packages/science/tests/test_trend.py packages/science/tests/test_evaluation.py
+```
 
 ## Scientific scope
 
